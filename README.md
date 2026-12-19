@@ -1,4 +1,4 @@
-# MyPet — Uzbekistan Telegram Mini App (Local Version)
+# MyPet — Web Application (Works locally only)
 
 Application, where you can control taken vaccinations of your own pets or other animals that needed.
 
