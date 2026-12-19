@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#059669" />
+  <title>Home — MyPet</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    // Automatically expand MyPet to full screen immediately when opened in Telegram
+    (function () {
+      if (window.Telegram && window.Telegram.WebApp) {
+        var tg = window.Telegram.WebApp;
+        try {
+          tg.ready();
+          tg.expand();
+          if (typeof tg.requestFullscreen === 'function') {
+            tg.requestFullscreen();
+          }
+          if (typeof tg.disableVerticalSwipes === 'function') {
+            tg.disableVerticalSwipes();
+          }
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FFFFFF');
+          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#F4F9F6');
+        } catch (_) {}
+      }
+    })();
+  </script>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/images/logo.png" />
+  <link rel="apple-touch-icon" href="./assets/images/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              300: '#6EE7B7',
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065F46',
+              900: '#064E3B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="./assets/css/styles.css" />
+</head>
+<body data-page="home">
+  <div class="app-shell" id="app-shell">
+    <!-- Top Header -->
+    <header class="glass-header sticky top-0 z-30 border-b border-emerald-100/90 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <a href="index.html" class="flex items-center gap-2.5 min-w-0">
+          <img src="./assets/images/logo.png" alt="MyPet" class="brand-logo-img shadow-sm shrink-0" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base font-extrabold tracking-tight text-slate-900 leading-none">MyPet</h1>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-brand-50 text-brand-700 border border-brand-200/70">UZ</span>
+            </div>
+            <p id="header-subtitle" class="text-[11px] text-slate-500 truncate mt-0.5"></p>
+          </div>
+        </a>
+
+        <!-- 3-Language Switcher -->
+        <div class="flex items-center bg-slate-100/90 p-0.5 rounded-xl border border-slate-200/80 shrink-0" role="group" aria-label="Language switcher">
+          <button type="button" data-lang="uz" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all">UZ</button>
+          <button type="button" data-lang="ru" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all">RU</button>
+          <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 px-4 pt-4 pb-28 space-y-4"></main>
+
+    <!-- Floating Quick Add Button -->
+    <button
+      type="button"
+      id="fab-add"
+      class="fixed z-30 bottom-[78px] right-4 sm:right-[max(1rem,calc(50%-224px))] w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/35 flex items-center justify-center tap-scale transition-transform hover:scale-105"
+      aria-label="Add"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- Bottom Multi-Page Navigation -->
+    <nav class="bottom-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 border-t border-emerald-100/90 px-2 pt-2">
+      <div class="grid grid-cols-4 gap-1" id="bottom-nav-grid">
+        <a href="index.html" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="nav-label text-[10px] font-semibold mt-1"></span>
+        </a>
+        <a href="houses.html" data-tab="houses" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="nav-label text-[10px] font-semibold mt-1"></span>
+        </a>
+        <a href="animals.html" data-tab="animals" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <i data-lucide="paw-print" class="w-5 h-5"></i>
+          <span class="nav-label text-[10px] font-semibold mt-1"></span>
+        </a>
+        <a href="vet.html" data-tab="vet" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+          <span class="nav-label text-[10px] font-semibold mt-1"></span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Modal Root -->
+    <div id="modal-root" class="fixed inset-0 z-50 hidden"></div>
+
+    <!-- Toast Root -->
+    <div id="toast-root" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[440px] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+    <!-- Hidden file input for JSON import -->
+    <input type="file" id="import-json-input" accept="application/json,.json" class="hidden" />
+  </div>
+
+  <script src="./assets/js/data.js"></script>
+  <script src="./assets/js/i18n.js"></script>
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>
