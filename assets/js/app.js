@@ -122,7 +122,6 @@ function showToast(msg, variant = 'success') {
 function copyToClipboard(text) {
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(text).then(() => {
-      haptic('success');
       showToast(t('copiedToast'));
     }).catch(() => fallbackCopy(text));
   } else {
@@ -139,7 +138,6 @@ function fallbackCopy(text) {
   ta.select();
   try {
     document.execCommand('copy');
-    haptic('success');
     showToast(t('copiedToast'));
   } catch (_) {}
   ta.remove();
@@ -233,8 +231,8 @@ function updateChrome() {
   document.querySelectorAll('.lang-btn').forEach(btn => {
     const active = btn.dataset.lang === state.lang;
     btn.className = active
-      ? 'lang-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white text-brand-700 shadow-sm transition-all'
-      : 'lang-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-700 transition-all';
+      ? 'lang-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-brand-700 shadow-sm transition-all'
+      : 'lang-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-700 transition-all';
   });
 
   const navLabels = {
@@ -1093,7 +1091,6 @@ function openHouseModal(houseId = null) {
     }
     saveAppState(state);
     closeModal();
-    haptic('success');
     showToast(t('savedToast'));
     render();
   });
@@ -1279,11 +1276,9 @@ function openAnimalModal(animalId = null) {
 
   document.getElementById('btn-mark-all-vac').addEventListener('click', () => {
     vacInput.value = Math.max(1, parseInt(totalInput.value, 10) || 1);
-    haptic('light');
   });
   document.getElementById('btn-mark-none-vac').addEventListener('click', () => {
     vacInput.value = 0;
-    haptic('light');
   });
 
   document.getElementById('animal-form').addEventListener('submit', e => {
@@ -1325,7 +1320,6 @@ function openAnimalModal(animalId = null) {
     }
     saveAppState(state);
     closeModal();
-    haptic('success');
     showToast(t('savedToast'));
     render();
   });
@@ -1355,6 +1349,28 @@ function openReportPreviewModal(reportText) {
 // GLOBAL EVENT DELEGATION
 // ============================================================
 document.addEventListener('click', e => {
+  // Vibration ONLY for the 4 bottom navigation buttons (Home, Houses, Animals, Vet)
+  const navLink = e.target.closest('.nav-btn');
+  if (navLink && navLink.getAttribute('href')) {
+    const href = navLink.getAttribute('href');
+    try {
+      if (tg && tg.HapticFeedback && typeof tg.HapticFeedback.impactOccurred === 'function') {
+        tg.HapticFeedback.impactOccurred('medium');
+      } else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(25);
+      }
+    } catch (_) {}
+    if (navLink.dataset.tab === state.tab) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      e.preventDefault();
+      setTimeout(() => { window.location.href = href; }, 55);
+    }
+    return;
+  }
+
+
   // Close modal on backdrop click
   if (e.target.dataset && e.target.dataset.modalCloseBackdrop === 'true') {
     closeModal();
@@ -1366,7 +1382,6 @@ document.addEventListener('click', e => {
   if (langBtn) {
     state.lang = langBtn.dataset.lang;
     saveAppState(state);
-    haptic('light');
     render();
     return;
   }
@@ -1375,7 +1390,6 @@ document.addEventListener('click', e => {
   const goto = e.target.closest('[data-goto]');
   if (goto) {
     const target = goto.dataset.goto;
-    haptic('light');
     if (target === 'animals-needs') {
       state.animalCategoryFilter = 'needs';
       saveAppState(state);
@@ -1427,7 +1441,6 @@ document.addEventListener('click', e => {
         state.animals = state.animals.filter(a => a.houseId !== id);
         if (state.animalHouseFilter === id) state.animalHouseFilter = 'all';
         saveAppState(state);
-        haptic('warning');
         showToast(t('deletedToast'));
         render();
       }
@@ -1448,7 +1461,6 @@ document.addEventListener('click', e => {
       onConfirm: () => {
         state.animals = state.animals.filter(a => a.id !== id);
         saveAppState(state);
-        haptic('warning');
         showToast(t('deletedToast'));
         render();
       }
@@ -1459,7 +1471,6 @@ document.addEventListener('click', e => {
       item.vaccinatedCount = item.totalCount;
       item.lastVaccineDate = new Date().toISOString().slice(0, 10);
         saveAppState(state);
-      haptic('success');
       showToast(t('savedToast'));
       render();
     }
@@ -1470,7 +1481,6 @@ document.addEventListener('click', e => {
       item.totalCount = Math.max(1, (Number(item.totalCount) || 1) + delta);
       if (item.vaccinatedCount > item.totalCount) item.vaccinatedCount = item.totalCount;
         saveAppState(state);
-      haptic('light');
       render();
     }
   } else if (action === 'step-vac') {
@@ -1479,7 +1489,6 @@ document.addEventListener('click', e => {
     if (item) {
       item.vaccinatedCount = Math.min(item.totalCount, Math.max(0, (Number(item.vaccinatedCount) || 0) + delta));
         saveAppState(state);
-      haptic('light');
       render();
     }
   } else if (action === 'send-telegram') {
@@ -1493,7 +1502,6 @@ document.addEventListener('click', e => {
     if (isTelegramEnv && tg && typeof tg.sendData === 'function') {
       try {
         tg.sendData(payload);
-        haptic('success');
         showToast(t('reportSentTg'));
       } catch (_) {
         openReportPreviewModal(buildTextReport());
@@ -1505,11 +1513,9 @@ document.addEventListener('click', e => {
     copyToClipboard(buildTextReport());
   } else if (action === 'export-csv') {
     downloadFile(buildCsv(), 'mypet-uzbekistan-report.csv', 'text/csv;charset=utf-8');
-    haptic('success');
     showToast(t('savedToast'));
   } else if (action === 'export-json') {
     downloadFile(JSON.stringify({ houses: state.houses, animals: state.animals }, null, 2), 'mypet-backup.json', 'application/json');
-    haptic('success');
     showToast(t('savedToast'));
   } else if (action === 'import-json') {
     document.getElementById('import-json-input').click();
@@ -1523,7 +1529,6 @@ document.addEventListener('click', e => {
         state.animals = [];
             state.animalHouseFilter = 'all';
         saveAppState(state);
-        haptic('warning');
         showToast(t('clearSuccess'));
         render();
       }
@@ -1552,7 +1557,6 @@ document.getElementById('import-json-input').addEventListener('change', e => {
       state.animals = parsed.animals;
         state.animalHouseFilter = 'all';
       saveAppState(state);
-      haptic('success');
       showToast(t('importSuccess'));
       render();
     } catch (_) {

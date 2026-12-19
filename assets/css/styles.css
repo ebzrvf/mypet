@@ -1,72 +1,76 @@
 /* MyPet Uzbekistan — Shared Stylesheet (White & Emerald Theme) */
 :root {
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --safe-top: env(safe-area-inset-top, 0px);
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #EBF5EF;
-      color: #0F172A;
-      -webkit-tap-highlight-color: transparent;
-      overflow-x: hidden;
-    }
-    .app-shell {
-      max-width: 480px;
-      min-height: 100vh;
-      min-height: 100dvh;
-      margin: 0 auto;
-      background-color: #F4F9F6;
-      position: relative;
-      box-shadow: 0 0 40px rgba(6, 78, 59, 0.08);
-      display: flex;
-      flex-direction: column;
-    }
-    .glass-header {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      padding-top: var(--safe-top);
-    }
-    .bottom-nav {
-      background: rgba(255, 255, 255, 0.97);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      padding-bottom: max(10px, var(--safe-bottom));
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .modal-backdrop {
-      background: rgba(15, 23, 42, 0.45);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
-    }
-    .sheet-anim {
-      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes sheetUp {
-      from { transform: translateY(28px); opacity: 0.4; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .fade-in {
-      animation: fadeIn 0.2s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .tap-scale:active {
-      transform: scale(0.97);
-    }
-    .ring-transition {
-      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: hue-rotate(110deg) saturate(1.4);
-      cursor: pointer;
-    }
-
+  --tg-safe-top: env(safe-area-inset-top, 0px);
+  --tg-content-safe-top: 0px;
+  --tg-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-pad-top: calc(var(--tg-safe-top) + var(--tg-content-safe-top) + 10px);
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #EBF5EF;
+  color: #0F172A;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+.app-shell {
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background-color: #F4F9F6;
+  position: relative;
+  box-shadow: 0 0 40px rgba(6, 78, 59, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+.glass-header {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding-top: var(--header-pad-top);
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding-bottom: max(12px, var(--tg-safe-bottom));
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.modal-backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.sheet-anim {
+  animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheetUp {
+  from { transform: translateY(28px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tap-scale:active {
+  transform: scale(0.97);
+}
+.ring-transition {
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: hue-rotate(110deg) saturate(1.4);
+  cursor: pointer;
+}
 .hero-art {
   width: 100%;
   height: auto;

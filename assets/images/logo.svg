@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="MyPet Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="55%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <linearGradient id="shieldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed square background (zero white corners for Telegram circular crop) -->
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+
+  <!-- Subtle radial glow behind emblem -->
+  <circle cx="256" cy="252" r="170" fill="#10B981" opacity="0.12"/>
+
+  <!-- Outer Emerald Shield -->
+  <path d="M256 96
+           C288 122 332 138 380 144
+           C390 145 397 154 396 164
+           L390 250
+           C384 328 334 388 264 416
+           C259 418 253 418 248 416
+           C178 388 128 328 122 250
+           L116 164
+           C115 154 122 145 132 144
+           C180 138 224 122 256 96 Z"
+        fill="none" stroke="url(#shieldGrad)" stroke-width="18" stroke-linejoin="round"/>
+
+  <!-- Decorative side leaves -->
+  <path d="M138 216 C140 184 158 168 182 168 C178 194 162 212 138 216 Z" fill="url(#leafGrad)"/>
+  <path d="M374 216 C372 184 354 168 330 168 C334 194 350 212 374 216 Z" fill="url(#leafGrad)"/>
+  <path d="M262 396 C268 332 308 296 364 294 C354 346 318 384 262 396 Z" fill="url(#leafGrad)"/>
+  <path d="M274 382 C298 352 324 330 350 310" fill="none" stroke="#065F46" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- White Paw Print (centered inside shield) -->
+  <!-- Top left toe -->
+  <ellipse cx="222" cy="198" rx="22" ry="30" transform="rotate(-12 222 198)" fill="#FFFFFF"/>
+  <!-- Top right toe -->
+  <ellipse cx="290" cy="198" rx="22" ry="30" transform="rotate(12 290 198)" fill="#FFFFFF"/>
+  <!-- Outer left toe -->
+  <ellipse cx="182" cy="242" rx="19" ry="26" transform="rotate(-32 182 242)" fill="#FFFFFF"/>
+  <!-- Outer right toe -->
+  <ellipse cx="330" cy="242" rx="19" ry="26" transform="rotate(32 330 242)" fill="#FFFFFF"/>
+  <!-- Main pad -->
+  <path d="M256 244
+           C283 244 314 274 314 299
+           C314 322 295 334 276 327
+           C265 323 261 320 256 320
+           C251 320 247 323 236 327
+           C217 334 198 322 198 299
+           C198 274 229 244 256 244 Z"
+        fill="#FFFFFF"/>
+</svg>
