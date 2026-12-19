@@ -7,8 +7,27 @@
   <title>Home — MyPet</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
-    // Automatically expand MyPet to full screen immediately when opened in Telegram
+    // Expand Telegram Mini App cleanly AND push header safely below iOS status bar + Telegram buttons
     (function () {
+      var root = document.documentElement;
+      function applyInsets() {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (!tg) return;
+        var sTop = (tg.safeAreaInset && typeof tg.safeAreaInset.top === 'number') ? tg.safeAreaInset.top : 0;
+        var cTop = (tg.contentSafeAreaInset && typeof tg.contentSafeAreaInset.top === 'number') ? tg.contentSafeAreaInset.top : 0;
+        var sBot = (tg.safeAreaInset && typeof tg.safeAreaInset.bottom === 'number') ? tg.safeAreaInset.bottom : 0;
+        var cBot = (tg.contentSafeAreaInset && typeof tg.contentSafeAreaInset.bottom === 'number') ? tg.contentSafeAreaInset.bottom : 0;
+
+        // If Telegram fullscreen is active on mobile and insets aren't populated yet, reserve safe headroom
+        if (tg.isFullscreen && (tg.platform === 'ios' || tg.platform === 'android')) {
+          if (sTop === 0) sTop = tg.platform === 'ios' ? 54 : 32;
+          if (cTop === 0) cTop = 44;
+        }
+        if (sTop > 0) root.style.setProperty('--tg-safe-top', sTop + 'px');
+        root.style.setProperty('--tg-content-safe-top', cTop + 'px');
+        if (sBot + cBot > 0) root.style.setProperty('--tg-safe-bottom', (sBot + cBot) + 'px');
+      }
+
       if (window.Telegram && window.Telegram.WebApp) {
         var tg = window.Telegram.WebApp;
         try {
@@ -22,6 +41,15 @@
           }
           if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FFFFFF');
           if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#F4F9F6');
+          applyInsets();
+          if (typeof tg.onEvent === 'function') {
+            tg.onEvent('safeAreaChanged', applyInsets);
+            tg.onEvent('contentSafeAreaChanged', applyInsets);
+            tg.onEvent('fullscreenChanged', applyInsets);
+            tg.onEvent('viewportChanged', applyInsets);
+          }
+          setTimeout(applyInsets, 120);
+          setTimeout(applyInsets, 400);
         } catch (_) {}
       }
     })();
@@ -63,7 +91,7 @@
 <body data-page="home">
   <div class="app-shell" id="app-shell">
     <!-- Top Header -->
-    <header class="glass-header sticky top-0 z-30 border-b border-emerald-100/90 px-4 py-3">
+    <header class="glass-header sticky top-0 z-30 border-b border-emerald-100/90">
       <div class="flex items-center justify-between gap-2">
         <a href="index.html" class="flex items-center gap-2.5 min-w-0">
           <img src="./assets/images/logo.png" alt="MyPet" class="brand-logo-img shadow-sm shrink-0" />
@@ -124,7 +152,7 @@
     <div id="modal-root" class="fixed inset-0 z-50 hidden"></div>
 
     <!-- Toast Root -->
-    <div id="toast-root" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[440px] pointer-events-none flex flex-col gap-2 items-center"></div>
+    <div id="toast-root" class="fixed top-28 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[440px] pointer-events-none flex flex-col gap-2 items-center"></div>
 
     <!-- Hidden file input for JSON import -->
     <input type="file" id="import-json-input" accept="application/json,.json" class="hidden" />
