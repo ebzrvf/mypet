@@ -9,9 +9,11 @@
   <script>
     if (window.Telegram && window.Telegram.WebApp) {
       try {
-        window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.setHeaderColor('#FFFFFF');
-        window.Telegram.WebApp.setBackgroundColor('#F4F9F6');
+        var tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#FFFFFF');
+        tg.setBackgroundColor('#F4F9F6');
       } catch (_) {}
     }
   </script>
