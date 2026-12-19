@@ -7,52 +7,13 @@
   <title>Vet & Backups — MyPet</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
-    // Expand Telegram Mini App cleanly AND push header safely below iOS status bar + Telegram buttons
-    (function () {
-      var root = document.documentElement;
-      function applyInsets() {
-        var tg = window.Telegram && window.Telegram.WebApp;
-        if (!tg) return;
-        var sTop = (tg.safeAreaInset && typeof tg.safeAreaInset.top === 'number') ? tg.safeAreaInset.top : 0;
-        var cTop = (tg.contentSafeAreaInset && typeof tg.contentSafeAreaInset.top === 'number') ? tg.contentSafeAreaInset.top : 0;
-        var sBot = (tg.safeAreaInset && typeof tg.safeAreaInset.bottom === 'number') ? tg.safeAreaInset.bottom : 0;
-        var cBot = (tg.contentSafeAreaInset && typeof tg.contentSafeAreaInset.bottom === 'number') ? tg.contentSafeAreaInset.bottom : 0;
-
-        // If Telegram fullscreen is active on mobile and insets aren't populated yet, reserve safe headroom
-        if (tg.isFullscreen && (tg.platform === 'ios' || tg.platform === 'android')) {
-          if (sTop === 0) sTop = tg.platform === 'ios' ? 54 : 32;
-          if (cTop === 0) cTop = 44;
-        }
-        if (sTop > 0) root.style.setProperty('--tg-safe-top', sTop + 'px');
-        root.style.setProperty('--tg-content-safe-top', cTop + 'px');
-        if (sBot + cBot > 0) root.style.setProperty('--tg-safe-bottom', (sBot + cBot) + 'px');
-      }
-
-      if (window.Telegram && window.Telegram.WebApp) {
-        var tg = window.Telegram.WebApp;
-        try {
-          tg.ready();
-          tg.expand();
-          if (typeof tg.requestFullscreen === 'function') {
-            tg.requestFullscreen();
-          }
-          if (typeof tg.disableVerticalSwipes === 'function') {
-            tg.disableVerticalSwipes();
-          }
-          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FFFFFF');
-          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#F4F9F6');
-          applyInsets();
-          if (typeof tg.onEvent === 'function') {
-            tg.onEvent('safeAreaChanged', applyInsets);
-            tg.onEvent('contentSafeAreaChanged', applyInsets);
-            tg.onEvent('fullscreenChanged', applyInsets);
-            tg.onEvent('viewportChanged', applyInsets);
-          }
-          setTimeout(applyInsets, 120);
-          setTimeout(applyInsets, 400);
-        } catch (_) {}
-      }
-    })();
+    if (window.Telegram && window.Telegram.WebApp) {
+      try {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.setHeaderColor('#FFFFFF');
+        window.Telegram.WebApp.setBackgroundColor('#F4F9F6');
+      } catch (_) {}
+    }
   </script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/images/logo.png" />
@@ -85,7 +46,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="./assets/css/styles.css" />
+  <link rel="stylesheet" href="./assets/css/styles.css?v=4" />
 </head>
 <body data-page="vet">
   <div class="app-shell" id="app-shell">
@@ -151,15 +112,15 @@
     <div id="modal-root" class="fixed inset-0 z-50 hidden"></div>
 
     <!-- Toast Root -->
-    <div id="toast-root" class="fixed top-28 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[440px] pointer-events-none flex flex-col gap-2 items-center"></div>
+    <div id="toast-root" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[440px] pointer-events-none flex flex-col gap-2 items-center"></div>
 
     <!-- Hidden file input for JSON import -->
     <input type="file" id="import-json-input" accept="application/json,.json" class="hidden" />
   </div>
 
-  <script src="./assets/js/data.js"></script>
-  <script src="./assets/js/i18n.js"></script>
-  <script src="./assets/js/storage.js"></script>
-  <script src="./assets/js/app.js"></script>
+  <script src="./assets/js/data.js?v=4"></script>
+  <script src="./assets/js/i18n.js?v=4"></script>
+  <script src="./assets/js/storage.js?v=4"></script>
+  <script src="./assets/js/app.js?v=4"></script>
 </body>
 </html>
