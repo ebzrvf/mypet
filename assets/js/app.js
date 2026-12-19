@@ -10,8 +10,6 @@
   if (tg) {
     try {
       tg.ready();
-      tg.expand();
-      if (typeof tg.requestFullscreen === 'function') tg.requestFullscreen();
       if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FFFFFF');
       if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#F4F9F6');
     } catch (_) {}
@@ -1348,11 +1346,11 @@ function openReportPreviewModal(reportText) {
 // ============================================================
 // GLOBAL EVENT DELEGATION
 // ============================================================
-document.addEventListener('click', e => {
-  // Vibration ONLY for the 4 bottom navigation buttons (Home, Houses, Animals, Vet)
-  const navLink = e.target.closest('.nav-btn');
-  if (navLink && navLink.getAttribute('href')) {
-    const href = navLink.getAttribute('href');
+
+  // Instant haptic feedback on touch/press ONLY for the 4 bottom navigation buttons
+  document.addEventListener('pointerdown', e => {
+    const navLink = e.target.closest('.nav-btn');
+    if (!navLink) return;
     try {
       if (tg && tg.HapticFeedback && typeof tg.HapticFeedback.impactOccurred === 'function') {
         tg.HapticFeedback.impactOccurred('medium');
@@ -1360,12 +1358,19 @@ document.addEventListener('click', e => {
         navigator.vibrate(25);
       }
     } catch (_) {}
+  }, { passive: true });
+
+document.addEventListener('click', e => {
+  // Smooth delay ONLY for the 4 bottom navigation buttons so vibration completes before page load
+  const navLink = e.target.closest('.nav-btn');
+  if (navLink && navLink.getAttribute('href')) {
+    const href = navLink.getAttribute('href');
     if (navLink.dataset.tab === state.tab) {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       e.preventDefault();
-      setTimeout(() => { window.location.href = href; }, 55);
+      setTimeout(() => { window.location.href = href; }, 45);
     }
     return;
   }

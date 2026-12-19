@@ -1,9 +1,6 @@
 /* MyPet Uzbekistan — Shared Stylesheet (White & Emerald Theme) */
 :root {
-  --tg-safe-top: env(safe-area-inset-top, 0px);
-  --tg-content-safe-top: 0px;
-  --tg-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --header-pad-top: calc(var(--tg-safe-top) + var(--tg-content-safe-top) + 10px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 html, body {
   margin: 0;
@@ -29,16 +26,13 @@ html, body {
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  padding-top: var(--header-pad-top);
-  padding-bottom: 12px;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding: 12px 16px;
 }
 .bottom-nav {
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  padding-bottom: max(12px, var(--tg-safe-bottom));
+  padding-bottom: max(12px, var(--safe-bottom));
 }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
