@@ -98,6 +98,16 @@ window.MyPetAuth = (function () {
     if (sb) {
       try { await sb.auth.signOut(); } catch (_) {}
     }
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
     session = null;
     profile = null;
   }

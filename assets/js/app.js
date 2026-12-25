@@ -1023,10 +1023,6 @@ function renderVet() {
           <i data-lucide="database" class="w-4 h-4 text-brand-600"></i>
           <span>${escapeHtml(t('syncTitle'))}</span>
         </h3>
-        <button type="button" data-action="send-telegram" class="w-full py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 tap-scale">
-          <i data-lucide="send" class="w-4 h-4"></i>
-          <span>${escapeHtml(t('sendTelegramBtn'))}</span>
-        </button>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" data-action="copy-report" class="py-2.5 px-3 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold flex items-center justify-center gap-1.5">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -1753,24 +1749,6 @@ document.addEventListener('click', e => {
         saveAppState(state);
       render();
     }
-  } else if (action === 'send-telegram') {
-    const payload = JSON.stringify({
-      app: 'MyPet',
-      lang: state.lang,
-      stats: getStats(),
-      houses: state.houses,
-      animals: state.animals
-    });
-    if (isTelegramEnv && tg && typeof tg.sendData === 'function') {
-      try {
-        tg.sendData(payload);
-        showToast(t('reportSentTg'));
-      } catch (_) {
-        openReportPreviewModal(buildTextReport());
-      }
-    } else {
-      openReportPreviewModal(buildTextReport());
-    }
   } else if (action === 'copy-report') {
     copyToClipboard(buildTextReport());
   } else if (action === 'export-csv') {
@@ -1886,21 +1864,13 @@ document.getElementById('import-json-input').addEventListener('change', e => {
     if (state.tab === 'account') render();
   });
 
-  // Restore Supabase session OR auto-login via Telegram Mini App initData
+  // Restore existing Supabase session ONLY (never auto-login without explicit button tap)
   if (window.MyPetAuth && window.MyPetAuth.getConfig().configured) {
     window.MyPetAuth.restoreSession().then(async sess => {
-      if (!sess && isTelegramEnv && tg && tg.initData && navigator.onLine) {
-        try {
-          await window.MyPetAuth.loginWithMiniApp(tg);
-          sess = window.MyPetAuth.getSession();
-        } catch (_) {}
-      }
       if (sess && navigator.onLine) {
         await window.MyPetAuth.syncNow(state);
-        render();
-      } else if (state.tab === 'account') {
-        render();
       }
+      render();
     });
   }
 })();
