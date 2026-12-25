@@ -1238,9 +1238,9 @@ function valMsg(key) {
       en: "Phone number cannot contain letters — digits only (+998 ...)"
     },
     phoneInvalidUz: {
-      uz: "O'zbekiston raqamini kiriting: +998 90 123 45 67",
-      ru: "Введите номер Узбекистана: +998 90 123 45 67",
-      en: "Enter a valid Uzbekistan number: +998 90 123 45 67"
+      uz: "Mavjud telefon raqamini kiriting: +998 90 123 45 67",
+      ru: "Введите существующий номер: +998 90 123 45 67",
+      en: "Enter a valid phone number: +998 90 123 45 67"
     },
     vacGtTotal: {
       uz: "Emlanganlar soni jami sondan ko'p bo'lishi mumkin emas",
