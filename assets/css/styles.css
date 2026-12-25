@@ -1,43 +1,167 @@
-/* MyPet Uzbekistan — Shared Stylesheet (White & Emerald Theme) */
+/* MyPet Uzbekistan — Shared Stylesheet
+ * Default theme: Crisp White & Emerald Green
+ * Dark theme: Dark Gray (#121417 / #1C1F24) & Emerald Green
+ */
 :root {
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --outer-bg: #EBF5EF;
+  --app-bg: #F4F9F6;
+  --surface: #FFFFFF;
+  --surface-muted: #F8FAFC;
+  --border-color: #D1FAE5;
+  --border-subtle: #E2E8F0;
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --text-soft: #94A3B8;
+  --header-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(255, 255, 255, 0.97);
+  --accent-soft: #ECFDF5;
+  --accent-text: #047857;
+  --chip-bg: #F1F5F9;
 }
+
+html.dark {
+  color-scheme: dark;
+  --outer-bg: #0B0D0F;
+  --app-bg: #121417;
+  --surface: #1C1F24;
+  --surface-muted: #242830;
+  --border-color: #2B313B;
+  --border-subtle: #2B313B;
+  --text-main: #F1F5F9;
+  --text-muted: #CBD5E1;
+  --text-soft: #94A3B8;
+  --header-bg: rgba(28, 31, 36, 0.96);
+  --nav-bg: rgba(28, 31, 36, 0.98);
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --accent-text: #34D399;
+  --chip-bg: #262B33;
+}
+
 html, body {
   margin: 0;
   padding: 0;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #EBF5EF;
-  color: #0F172A;
+  background-color: var(--outer-bg);
+  color: var(--text-main);
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
+
 .app-shell {
   max-width: 480px;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  background-color: #F4F9F6;
+  background-color: var(--app-bg);
   position: relative;
-  box-shadow: 0 0 40px rgba(6, 78, 59, 0.08);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
+  transition: background-color 0.2s ease;
 }
+
 .glass-header {
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--header-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   padding: 12px 16px;
+  border-color: var(--border-color) !important;
 }
+
 .bottom-nav {
-  background: rgba(255, 255, 255, 0.97);
+  background: var(--nav-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   padding-bottom: max(12px, var(--safe-bottom));
+  border-color: var(--border-color) !important;
 }
+
+/* Dark-gray overrides for Tailwind light utility classes */
+html.dark .bg-white { background-color: var(--surface) !important; }
+html.dark .bg-slate-50 { background-color: var(--surface-muted) !important; }
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90 { background-color: var(--chip-bg) !important; }
+html.dark .bg-emerald-50,
+html.dark .bg-brand-50,
+html.dark .bg-brand-50\/50,
+html.dark .bg-brand-50\/70,
+html.dark .bg-brand-50\/90 { background-color: var(--accent-soft) !important; }
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-emerald-100,
+html.dark .border-emerald-100\/80,
+html.dark .border-emerald-100\/90,
+html.dark .border-brand-100,
+html.dark .border-brand-200,
+html.dark .border-brand-200\/70,
+html.dark .border-brand-200\/80 { border-color: var(--border-color) !important; }
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border-subtle) !important; }
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 { color: #F1F5F9 !important; }
+html.dark .text-slate-700,
+html.dark .text-slate-600 { color: #CBD5E1 !important; }
+html.dark .text-slate-500,
+html.dark .text-slate-400 { color: #94A3B8 !important; }
+html.dark .text-brand-700,
+html.dark .text-brand-800,
+html.dark .text-emerald-800 { color: #34D399 !important; }
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: var(--surface-muted) !important;
+  color: #F1F5F9 !important;
+  border-color: var(--border-color) !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color: #64748B !important; }
+html.dark .lang-btn.bg-white { background-color: #059669 !important; color: #FFFFFF !important; }
+html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.14) !important; }
+html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14) !important; }
+html.dark .text-rose-600 { color: #FB7185 !important; }
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 { color: #FCD34D !important; }
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80 { border-color: rgba(245, 158, 11, 0.35) !important; }
+html.dark .border-rose-200 { border-color: rgba(244, 63, 94, 0.35) !important; }
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover { background-color: #323842 !important; }
+
+/* Theme Toggle Pill */
+.theme-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--chip-bg);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.theme-pill:active { transform: scale(0.93); }
+
+/* Official Telegram Login Button */
+.tg-login-btn {
+  background: #229ED9;
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(34, 158, 217, 0.28);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.tg-login-btn:hover { background: #1C8CC2; }
+.tg-login-btn:active { transform: scale(0.98); }
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .modal-backdrop {
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(15, 23, 42, 0.52);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
 }

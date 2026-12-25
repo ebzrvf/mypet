@@ -10,6 +10,7 @@
   if (tg) {
     try {
       tg.ready();
+      tg.expand();
       if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FFFFFF');
       if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#F4F9F6');
     } catch (_) {}
@@ -28,8 +29,204 @@
   }
 
   const state = loadAppState(tg);
+  applyTheme(state.theme, tg);
   state.tab = PAGE;
   let coverageChart = null;
+
+// ============================================================
+// THEME, PERSISTENCE & ACCOUNT / TELEGRAM LOGIN
+// ============================================================
+function isLoggedIn() {
+  const auth = window.MyPetAuth;
+  if (auth && auth.getSession()) return true;
+  if (state.cachedTgProfile && (state.cachedTgProfile.id || state.cachedTgProfile.telegram_id)) return true;
+  return false;
+}
+
+function renderAuthGate() {
+  const auth = window.MyPetAuth;
+  const cfg = auth ? auth.getConfig() : { configured: false, bot: 'mypet_uz_bot' };
+
+  const loginControl = (cfg.configured && isTelegramEnv)
+    ? `<button type="button" data-action="tg-miniapp-login" class="tg-login-btn w-full py-3.5 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2">
+         <i data-lucide="send" class="w-4 h-4"></i>
+         <span>${escapeHtml(t('tgLoginBtn'))}</span>
+       </button>`
+    : (cfg.configured && !isTelegramEnv)
+      ? `<div id="tg-widget-slot" class="flex justify-center pt-1"></div>`
+      : `<a href="https://t.me/${escapeHtml(cfg.bot)}" target="_blank" rel="noopener" class="tg-login-btn w-full py-3.5 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2">
+           <i data-lucide="send" class="w-4 h-4"></i>
+           <span>${escapeHtml(t('tgLoginBtn'))}</span>
+         </a>`;
+
+  return `
+    <div class="fade-in pt-4 pb-8">
+      <section class="bg-white rounded-3xl border border-brand-200/80 overflow-hidden shadow-sm">
+        <img src="./assets/images/hero-banner.png" alt="MyPet" class="hero-art max-h-56 object-center bg-[#F4F9F6]" />
+        <div class="p-6 text-center space-y-4">
+          <div class="space-y-1.5">
+            <h2 class="text-xl font-extrabold text-slate-900">${escapeHtml(t('emptyWelcomeTitle'))}</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(t('tgAutoHint'))}</p>
+          </div>
+          ${loginControl}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function persist(markPending = false) {
+  saveAppState(state, markPending);
+  if (markPending && window.MyPetAuth) {
+    window.MyPetAuth.scheduleSync(state, (res) => {
+      if (res && res.ok && state.tab === 'account') render();
+    });
+  }
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  state.profileUpdatedAt = nowIso();
+  applyTheme(state.theme, tg);
+  persist(true);
+  render();
+}
+
+function mountTelegramLoginWidget() {
+  const slot = document.getElementById('tg-widget-slot');
+  if (!slot || isTelegramEnv) return;
+  const cfg = window.MyPetAuth ? window.MyPetAuth.getConfig() : { bot: 'mypet_uz_bot', configured: false };
+  if (!cfg.configured) return;
+  slot.innerHTML = '';
+  const sc = document.createElement('script');
+  sc.async = true;
+  sc.src = 'https://telegram.org/js/telegram-widget.js?22';
+  sc.setAttribute('data-telegram-login', cfg.bot);
+  sc.setAttribute('data-size', 'large');
+  sc.setAttribute('data-radius', '14');
+  sc.setAttribute('data-request-access', 'write');
+  sc.setAttribute('data-onauth', 'onMyPetTelegramAuth(user)');
+  slot.appendChild(sc);
+}
+
+window.onMyPetTelegramAuth = async function (user) {
+  try {
+    await window.MyPetAuth.loginWithWidget(user);
+    state.cachedTgProfile = {
+      id: user.id,
+      first_name: user.first_name || '',
+      last_name: user.last_name || '',
+      username: user.username || '',
+      photo_url: user.photo_url || ''
+    };
+    persist(false);
+    await window.MyPetAuth.syncNow(state);
+    showToast(t('tgConnectedBadge'));
+    render();
+  } catch (err) {
+    showToast((err && err.message) ? err.message : t('syncFailToast'), 'error');
+  }
+};
+
+function renderAccountPage() {
+  const auth = window.MyPetAuth;
+  const cfg = auth ? auth.getConfig() : { configured: false, bot: 'mypet_uz_bot' };
+  const session = auth ? auth.getSession() : null;
+  const cloudProfile = auth ? auth.getProfile() : null;
+  const tgUnsafe = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+
+  const displayProfile = cloudProfile || tgUnsafe || state.cachedTgProfile;
+  const fullName = displayProfile
+    ? [displayProfile.first_name, displayProfile.last_name].filter(Boolean).join(' ')
+    : '';
+  const username = displayProfile && displayProfile.username ? '@' + displayProfile.username : '';
+  const tgId = displayProfile ? (displayProfile.telegram_id || displayProfile.id || '') : '';
+  const photoUrl = displayProfile && displayProfile.photo_url ? displayProfile.photo_url : '';
+  const initials = fullName ? fullName.trim().slice(0, 1).toUpperCase() : 'MP';
+
+  const online = navigator.onLine;
+  const statusText = !online
+    ? t('offlineText')
+    : session
+      ? (state.pendingSync ? t('pendingSyncText') : t('syncedText'))
+      : t('localModeText');
+  const statusBadgeCls = !online || state.pendingSync
+    ? 'bg-amber-50 text-amber-700 border-amber-200'
+    : session
+      ? 'bg-brand-50 text-brand-700 border-brand-200'
+      : 'bg-slate-100 text-slate-600 border-slate-200';
+  const lastSyncStr = state.lastSyncAt ? new Date(state.lastSyncAt).toLocaleString() : t('neverSynced');
+
+  const avatarHtml = photoUrl
+    ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(fullName)}" class="w-14 h-14 rounded-2xl object-cover border border-emerald-200 shrink-0" />`
+    : `<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-extrabold text-xl flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
+
+  const profileCard = displayProfile ? `
+    <section class="bg-white rounded-3xl border border-emerald-100/80 shadow-sm p-4 space-y-3.5">
+      <div class="flex items-center gap-3.5">
+        ${avatarHtml}
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h2 class="text-base font-extrabold text-slate-900 truncate">${escapeHtml(fullName || 'Telegram User')}</h2>
+          </div>
+          ${username ? `<p class="text-xs font-semibold text-brand-700 truncate">${escapeHtml(username)}</p>` : ''}
+          ${tgId ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t('tgIdLabel'))}: ${escapeHtml(String(tgId))}</p>` : ''}
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusBadgeCls} shrink-0">${escapeHtml(statusText)}</span>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 rounded-2xl px-3.5 py-2.5">
+        <span>${escapeHtml(t('lastSyncLabel'))}</span>
+        <span class="font-bold text-slate-800">${escapeHtml(lastSyncStr)}</span>
+      </div>
+
+      ${session ? `
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-action="sync-now" class="py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 tap-scale">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>${escapeHtml(t('syncNowBtn'))}</span>
+          </button>
+          <button type="button" data-action="sign-out" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 tap-scale">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>${escapeHtml(t('signOutBtn'))}</span>
+          </button>
+        </div>
+      ` : (cfg.configured && isTelegramEnv ? `
+        <button type="button" data-action="tg-miniapp-login" class="tg-login-btn w-full py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>${escapeHtml(t('tgLoginBtn'))}</span>
+        </button>
+      ` : ``)}
+    </section>
+  ` : `
+    <section class="bg-white rounded-3xl border border-emerald-100/80 shadow-sm p-5 text-center space-y-3.5">
+      <div class="w-14 h-14 rounded-2xl bg-[#229ED9]/15 text-[#229ED9] mx-auto flex items-center justify-center">
+        <i data-lucide="send" class="w-7 h-7"></i>
+      </div>
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900">${escapeHtml(t('tgNotConnected'))}</h2>
+        <p class="text-xs text-slate-500 mt-1">${escapeHtml(t('tgAutoHint'))}</p>
+      </div>
+
+      ${cfg.configured && !isTelegramEnv ? `
+        <div id="tg-widget-slot" class="flex justify-center pt-1"></div>
+      ` : `
+        <a href="https://t.me/${escapeHtml(cfg.bot)}" target="_blank" rel="noopener" class="tg-login-btn w-full py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>${escapeHtml(t('tgLoginBtn'))}</span>
+        </a>
+
+      `}
+    </section>
+  `;
+
+  return `
+    <div class="space-y-4 fade-in">
+      ${profileCard}
+      ${renderVet()}
+    </div>
+  `;
+}
 
 // ============================================================
 // HELPERS
@@ -225,6 +422,10 @@ function downloadFile(content, filename, mime) {
 function updateChrome() {
   document.documentElement.lang = state.lang;
   document.getElementById('header-subtitle').textContent = t('subtitle');
+  const tb = document.getElementById('theme-toggle-btn');
+  if (tb) tb.innerHTML = state.theme === 'dark'
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
   document.querySelectorAll('.lang-btn').forEach(btn => {
     const active = btn.dataset.lang === state.lang;
@@ -237,7 +438,7 @@ function updateChrome() {
     home: t('navHome'),
     houses: t('navHouses'),
     animals: t('navAnimals'),
-    vet: t('navVet')
+    account: t('navAccount')
   };
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const active = btn.dataset.tab === state.tab;
@@ -248,11 +449,18 @@ function updateChrome() {
     if (lbl) lbl.textContent = navLabels[btn.dataset.tab] || '';
   });
 
+  const loggedIn = isLoggedIn();
   const fab = document.getElementById('fab-add');
-  if (state.tab === 'vet') {
-    fab.classList.add('hidden');
-  } else {
-    fab.classList.remove('hidden');
+  const bottomNav = document.querySelector('.bottom-nav');
+  if (bottomNav) {
+    bottomNav.classList.toggle('hidden', !loggedIn);
+  }
+  if (fab) {
+    if (!loggedIn || state.tab === 'account' || state.tab === 'vet') {
+      fab.classList.add('hidden');
+    } else {
+      fab.classList.remove('hidden');
+    }
   }
 }
 
@@ -293,6 +501,23 @@ function renderHome() {
     ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shadow-sm whitespace-nowrap transition-all'
     : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap hover:border-brand-300 transition-all';
 
+  const _auth = window.MyPetAuth;
+  const _cfg = _auth ? _auth.getConfig() : { configured: false, bot: 'mypet_uz_bot' };
+  const _isSignedIn = Boolean((_auth && _auth.getSession()) || state.cachedTgProfile);
+  const welcomeTgBtn = !_isSignedIn ? (
+    _cfg.configured && isTelegramEnv
+      ? `<button type="button" data-action="tg-miniapp-login" class="tg-login-btn w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2">
+           <i data-lucide="send" class="w-4 h-4"></i>
+           <span>${escapeHtml(t('tgLoginBtn'))}</span>
+         </button>`
+      : (_cfg.configured && !isTelegramEnv)
+        ? `<div id="tg-widget-slot" class="flex justify-center pt-1"></div>`
+        : `<a href="https://t.me/${escapeHtml(_cfg.bot)}" target="_blank" rel="noopener" class="tg-login-btn w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2">
+             <i data-lucide="send" class="w-4 h-4"></i>
+             <span>${escapeHtml(t('tgLoginBtn'))}</span>
+           </a>`
+  ) : '';
+
   const welcomeCardHtml = state.houses.length === 0 ? `
     <section class="bg-white rounded-3xl border border-brand-200/80 overflow-hidden shadow-sm">
       <img src="./assets/images/hero-banner.png" alt="MyPet" class="hero-art max-h-44 object-center bg-[#F4F9F6]" />
@@ -301,6 +526,7 @@ function renderHome() {
           <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(t('emptyWelcomeTitle'))}</h3>
           <p class="text-xs text-slate-600 leading-relaxed mt-0.5">${escapeHtml(t('emptyWelcomeBody'))}</p>
         </div>
+        ${welcomeTgBtn}
         <button type="button" data-action="add-house" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm inline-flex items-center justify-center gap-1.5 tap-scale">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>${escapeHtml(t('addHouse'))}</span>
@@ -486,13 +712,13 @@ function mountCoverageChart() {
         x: {
           stacked: true,
           grid: { display: false },
-          ticks: { color: '#475569', font: { size: 11, weight: 600 } }
+          ticks: { color: state.theme === 'dark' ? '#CBD5E1' : '#475569', font: { size: 11, weight: 600 } }
         },
         y: {
           stacked: true,
           beginAtZero: true,
           ticks: { precision: 0, color: '#94A3B8', font: { size: 10 } },
-          grid: { color: '#E2E8F0', drawBorder: false }
+          grid: { color: state.theme === 'dark' ? '#2B313B' : '#E2E8F0', drawBorder: false }
         }
       }
     }
@@ -880,16 +1106,31 @@ function renderVet() {
 function render() {
   updateChrome();
   const main = document.getElementById('main-content');
+  if (!isLoggedIn()) {
+    main.className = 'flex-1 px-4 pt-4 pb-8 space-y-4';
+    main.innerHTML = renderAuthGate();
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+      lucide.createIcons();
+    }
+    mountTelegramLoginWidget();
+    return;
+  }
+
+  main.className = 'flex-1 px-4 pt-4 pb-28 space-y-4';
   if (state.tab === 'home') main.innerHTML = renderHome();
   else if (state.tab === 'houses') main.innerHTML = renderHouses();
   else if (state.tab === 'animals') main.innerHTML = renderAnimals();
-  else if (state.tab === 'vet') main.innerHTML = renderVet();
+  else if (state.tab === 'account') main.innerHTML = renderAccountPage();
 
   if (typeof lucide !== 'undefined' && lucide.createIcons) {
     lucide.createIcons();
   }
   if (state.tab === 'home') {
     mountCoverageChart();
+    mountTelegramLoginWidget();
+  }
+  if (state.tab === 'account') {
+    mountTelegramLoginWidget();
   }
   bindViewInputs();
 }
@@ -1079,7 +1320,9 @@ function openHouseModal(houseId = null) {
       district: String(fd.get('district') || '').trim(),
       mahalla: String(fd.get('mahalla') || '').trim(),
       phone: String(fd.get('phone') || '').trim(),
-      notes: String(fd.get('notes') || '').trim()
+      notes: String(fd.get('notes') || '').trim(),
+      updatedAt: nowIso(),
+      deletedAt: null
     };
     if (existing) {
       const idx = state.houses.findIndex(x => x.id === existing.id);
@@ -1087,7 +1330,7 @@ function openHouseModal(houseId = null) {
     } else {
       state.houses.push(payload);
     }
-    saveAppState(state);
+    persist(true);
     closeModal();
     showToast(t('savedToast'));
     render();
@@ -1308,7 +1551,9 @@ function openAnimalModal(animalId = null) {
       nextVaccineDate: String(fd.get('nextVaccineDate') || ''),
       sterilized: Boolean(fd.get('sterilized')),
       vetName: String(fd.get('vetName') || '').trim(),
-      notes: ''
+      notes: '',
+      updatedAt: nowIso(),
+      deletedAt: null
     };
     if (existing) {
       const idx = state.animals.findIndex(x => x.id === existing.id);
@@ -1316,7 +1561,7 @@ function openAnimalModal(animalId = null) {
     } else {
       state.animals.unshift(payload);
     }
-    saveAppState(state);
+    persist(true);
     closeModal();
     showToast(t('savedToast'));
     render();
@@ -1386,7 +1631,8 @@ document.addEventListener('click', e => {
   const langBtn = e.target.closest('.lang-btn');
   if (langBtn) {
     state.lang = langBtn.dataset.lang;
-    saveAppState(state);
+    state.profileUpdatedAt = nowIso();
+    persist(true);
     render();
     return;
   }
@@ -1430,6 +1676,10 @@ document.addEventListener('click', e => {
   if (!actEl) return;
   const action = actEl.dataset.action;
   const id = actEl.dataset.id;
+  const publicActions = ['toggle-theme', 'set-theme', 'close-modal', 'tg-miniapp-login'];
+  if (!isLoggedIn() && !publicActions.includes(action)) {
+    return;
+  }
 
   if (action === 'close-modal') {
     closeModal();
@@ -1442,10 +1692,14 @@ document.addEventListener('click', e => {
       title: t('confirmDeleteTitle'),
       body: t('confirmDeleteHouse'),
       onConfirm: () => {
+        const ts = nowIso();
+        const hObj = state.houses.find(h => h.id === id);
+        if (hObj) state.deletedHouses.push({ ...hObj, updatedAt: ts, deletedAt: ts });
+        state.animals.filter(a => a.houseId === id).forEach(a => state.deletedAnimals.push({ ...a, updatedAt: ts, deletedAt: ts }));
         state.houses = state.houses.filter(h => h.id !== id);
         state.animals = state.animals.filter(a => a.houseId !== id);
         if (state.animalHouseFilter === id) state.animalHouseFilter = 'all';
-        saveAppState(state);
+        persist(true);
         showToast(t('deletedToast'));
         render();
       }
@@ -1464,8 +1718,11 @@ document.addEventListener('click', e => {
       title: t('confirmDeleteTitle'),
       body: t('confirmDeleteAnimal'),
       onConfirm: () => {
+        const ts = nowIso();
+        const aObj = state.animals.find(a => a.id === id);
+        if (aObj) state.deletedAnimals.push({ ...aObj, updatedAt: ts, deletedAt: ts });
         state.animals = state.animals.filter(a => a.id !== id);
-        saveAppState(state);
+        persist(true);
         showToast(t('deletedToast'));
         render();
       }
@@ -1524,6 +1781,45 @@ document.addEventListener('click', e => {
     showToast(t('savedToast'));
   } else if (action === 'import-json') {
     document.getElementById('import-json-input').click();
+  } else if (action === 'toggle-theme') {
+    toggleTheme();
+  } else if (action === 'set-theme') {
+    const next = actEl.dataset.theme === 'dark' ? 'dark' : 'light';
+    if (state.theme !== next) {
+      state.theme = next;
+      state.profileUpdatedAt = nowIso();
+      applyTheme(state.theme, tg);
+      persist(true);
+      render();
+    }
+  } else if (action === 'tg-miniapp-login') {
+    window.MyPetAuth.loginWithMiniApp(tg).then(async (res) => {
+      if (res && res.profile) {
+        state.cachedTgProfile = {
+          id: res.profile.telegram_id,
+          first_name: res.profile.first_name || '',
+          last_name: res.profile.last_name || '',
+          username: res.profile.username || '',
+          photo_url: res.profile.photo_url || ''
+        };
+        saveAppState(state, false);
+      }
+      await window.MyPetAuth.syncNow(state);
+      showToast(t('tgConnectedBadge'));
+      render();
+    }).catch(err => showToast((err && err.message) ? err.message : t('syncFailToast'), 'error'));
+  } else if (action === 'sync-now') {
+    window.MyPetAuth.syncNow(state, (res) => {
+      if (res && res.ok) showToast(t('syncDoneToast'));
+      else showToast(t('syncFailToast'), 'error');
+      render();
+    });
+  } else if (action === 'sign-out') {
+    window.MyPetAuth.signOut().then(() => {
+      state.cachedTgProfile = null;
+      saveAppState(state, false);
+      render();
+    });
   } else if (action === 'clear-all') {
     openConfirmModal({
       title: t('confirmClearTitle'),
@@ -1543,6 +1839,7 @@ document.addEventListener('click', e => {
 
 // FAB quick add
 document.getElementById('fab-add').addEventListener('click', () => {
+  if (!isLoggedIn()) return;
   if (state.tab === 'houses') openHouseModal(null);
   else openAnimalModal(null);
 });
@@ -1574,4 +1871,36 @@ document.getElementById('import-json-input').addEventListener('change', e => {
 
   // Initial render
   render();
+
+  // Auto-sync when back online
+  window.addEventListener('online', () => {
+    if (window.MyPetAuth && window.MyPetAuth.getSession()) {
+      window.MyPetAuth.syncNow(state, (res) => {
+        if (res && res.ok && state.tab === 'account') render();
+      });
+    } else if (state.tab === 'account') {
+      render();
+    }
+  });
+  window.addEventListener('offline', () => {
+    if (state.tab === 'account') render();
+  });
+
+  // Restore Supabase session OR auto-login via Telegram Mini App initData
+  if (window.MyPetAuth && window.MyPetAuth.getConfig().configured) {
+    window.MyPetAuth.restoreSession().then(async sess => {
+      if (!sess && isTelegramEnv && tg && tg.initData && navigator.onLine) {
+        try {
+          await window.MyPetAuth.loginWithMiniApp(tg);
+          sess = window.MyPetAuth.getSession();
+        } catch (_) {}
+      }
+      if (sess && navigator.onLine) {
+        await window.MyPetAuth.syncNow(state);
+        render();
+      } else if (state.tab === 'account') {
+        render();
+      }
+    });
+  }
 })();

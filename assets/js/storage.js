@@ -1,9 +1,11 @@
-// MyPet Uzbekistan — Local Storage Persistence
-// Every change (language, filters, houses, animals, vaccine counts)
-// is saved automatically in localStorage on this device.
-
-const STORAGE_KEY = 'mypet_uz_prod_v1';
+// MyPet Uzbekistan — Offline-First Local Storage Layer
+const STORAGE_KEY = 'mypet_uz_v5';
+const THEME_KEY = 'mypet_uz_theme';
 const VALID_FILTERS = ['all', 'pet', 'livestock', 'needs'];
+
+function nowIso() {
+  return new Date().toISOString();
+}
 
 function detectInitialLang(tg) {
   try {
@@ -19,6 +21,29 @@ function detectInitialLang(tg) {
   return 'uz';
 }
 
+function getSavedTheme() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return t === 'dark' ? 'dark' : 'light';
+  } catch (_) {
+    return 'light';
+  }
+}
+
+function applyTheme(theme, tg) {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isDark ? '#1C1F24' : '#FFFFFF');
+  if (tg) {
+    try {
+      if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor(isDark ? '#1C1F24' : '#FFFFFF');
+      if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor(isDark ? '#121417' : '#F4F9F6');
+    } catch (_) {}
+  }
+}
+
 function loadAppState(tg) {
   let parsed = null;
   try {
@@ -28,7 +53,10 @@ function loadAppState(tg) {
 
   const houses = (parsed && Array.isArray(parsed.houses)) ? parsed.houses : [];
   const animals = (parsed && Array.isArray(parsed.animals)) ? parsed.animals : [];
+  const deletedHouses = (parsed && Array.isArray(parsed.deletedHouses)) ? parsed.deletedHouses : [];
+  const deletedAnimals = (parsed && Array.isArray(parsed.deletedAnimals)) ? parsed.deletedAnimals : [];
   const lang = (parsed && parsed.lang && I18N[parsed.lang]) ? parsed.lang : detectInitialLang(tg);
+  const theme = getSavedTheme();
   const homeFilter = (parsed && VALID_FILTERS.includes(parsed.homeFilter)) ? parsed.homeFilter : 'all';
   const animalCategoryFilter = (parsed && VALID_FILTERS.includes(parsed.animalCategoryFilter)) ? parsed.animalCategoryFilter : 'all';
   const animalHouseFilter = (parsed && typeof parsed.animalHouseFilter === 'string' && (parsed.animalHouseFilter === 'all' || houses.some(h => h.id === parsed.animalHouseFilter)))
@@ -40,6 +68,7 @@ function loadAppState(tg) {
 
   return {
     lang,
+    theme,
     homeFilter,
     animalHouseFilter,
     animalCategoryFilter,
@@ -47,21 +76,36 @@ function loadAppState(tg) {
     animalSearch: '',
     vetRegionFilter,
     houses,
-    animals
+    animals,
+    deletedHouses,
+    deletedAnimals,
+    lastSyncAt: (parsed && parsed.lastSyncAt) ? parsed.lastSyncAt : null,
+    pendingSync: Boolean(parsed && parsed.pendingSync),
+    profileUpdatedAt: (parsed && parsed.profileUpdatedAt) ? parsed.profileUpdatedAt : nowIso(),
+    cachedTgProfile: (parsed && parsed.cachedTgProfile) ? parsed.cachedTgProfile : null
   };
 }
 
-function saveAppState(state) {
+function saveAppState(state, markPending = false) {
+  if (markPending) state.pendingSync = true;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       lang: state.lang,
+      theme: state.theme,
       homeFilter: state.homeFilter,
       animalHouseFilter: state.animalHouseFilter,
       animalCategoryFilter: state.animalCategoryFilter,
       vetRegionFilter: state.vetRegionFilter,
       houses: state.houses,
-      animals: state.animals
+      animals: state.animals,
+      deletedHouses: state.deletedHouses,
+      deletedAnimals: state.deletedAnimals,
+      lastSyncAt: state.lastSyncAt,
+      pendingSync: state.pendingSync,
+      profileUpdatedAt: state.profileUpdatedAt,
+      cachedTgProfile: state.cachedTgProfile
     }));
     localStorage.setItem(STORAGE_KEY + '_lang', state.lang);
+    localStorage.setItem(THEME_KEY, state.theme === 'dark' ? 'dark' : 'light');
   } catch (_) {}
 }
