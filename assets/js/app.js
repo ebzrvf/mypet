@@ -1095,8 +1095,8 @@ function renderVet() {
 
       <!-- Developer Credit -->
       <div class="pt-1 pb-2 text-center text-[11px] text-slate-500">
-        <span>${state.lang === 'uz' ? 'Sayt yaratuvchisi:' : (state.lang === 'en' ? 'Built by:' : 'Сайт написал:')}</span>
-        <a href="https://t.me/ebzrvf" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:text-brand-700 underline decoration-brand-300 underline-offset-2">@ebzrvf</a>
+        <span>Developed by:</span>
+        <a href="https://t.me/ebzrvf" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:text-brand-700 no-underline">@ebzrvf</a>
       </div>
     </div>
   `;
