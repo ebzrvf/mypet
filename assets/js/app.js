@@ -1227,6 +1227,83 @@ function openConfirmModal({ title, body, danger = true, onConfirm }) {
   });
 }
 
+// ============================================================
+// FORM VALIDATION HELPERS (UZBEKISTAN PHONE, COUNTS, DATES)
+// ============================================================
+function valMsg(key) {
+  const dict = {
+    phoneLetters: {
+      uz: "Telefon raqamida harflar bo'lishi mumkin emas — faqat raqamlar (+998 ...)",
+      ru: "В номере телефона нельзя вводить буквы — только цифры (+998 ...)",
+      en: "Phone number cannot contain letters — digits only (+998 ...)"
+    },
+    phoneInvalidUz: {
+      uz: "O'zbekiston raqamini kiriting: +998 90 123 45 67",
+      ru: "Введите номер Узбекистана: +998 90 123 45 67",
+      en: "Enter a valid Uzbekistan number: +998 90 123 45 67"
+    },
+    vacGtTotal: {
+      uz: "Emlanganlar soni jami sondan ko'p bo'lishi mumkin emas",
+      ru: "Привитых не может быть больше общего количества",
+      en: "Vaccinated count cannot exceed total count"
+    },
+    invalidDateRange: {
+      uz: "Keyingi emlash sanasi oxirgisidan oldin bo'lishi mumkin emas",
+      ru: "Дата следующей прививки не может быть раньше последней",
+      en: "Next vaccination date cannot be earlier than the last date"
+    },
+    houseLabelLen: {
+      uz: "Uy raqami yoki nomini kiriting (1–80 belgi)",
+      ru: "Введите номер или название дома (1–80 символов)",
+      en: "Enter a house number or name (1–80 chars)"
+    },
+    animalNameLen: {
+      uz: "Hayvon nomini kiriting (1–80 belgi)",
+      ru: "Введите имя или название животного (1–80 символов)",
+      en: "Enter an animal name (1–80 chars)"
+    }
+  };
+  const row = dict[key];
+  return row ? (row[state.lang] || row.ru) : key;
+}
+
+function validateUzPhone(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return { ok: true, formatted: '' };
+  if (/[^0-9+\s()\-]/.test(value)) {
+    return { ok: false, error: valMsg('phoneLetters') };
+  }
+  const digits = value.replace(/\D/g, '');
+  let local = '';
+  if (digits.length === 12 && digits.startsWith('998')) {
+    local = digits.slice(3);
+  } else if (digits.length === 9 && !value.startsWith('+')) {
+    local = digits;
+  } else {
+    return { ok: false, error: valMsg('phoneInvalidUz') };
+  }
+  if (!/^[2-9]\d{8}$/.test(local)) {
+    return { ok: false, error: valMsg('phoneInvalidUz') };
+  }
+  const formatted = `+998 ${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5, 7)} ${local.slice(7, 9)}`;
+  return { ok: true, formatted };
+}
+
+function setFieldError(inputEl, errEl, msg) {
+  if (!inputEl || !errEl) return;
+  if (msg) {
+    inputEl.classList.add('border-rose-400', 'ring-2', 'ring-rose-500/20');
+    inputEl.classList.remove('border-slate-200');
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+  } else {
+    inputEl.classList.remove('border-rose-400', 'ring-2', 'ring-rose-500/20');
+    inputEl.classList.add('border-slate-200');
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+}
+
 function openHouseModal(houseId = null) {
   const existing = houseId ? getHouse(houseId) : null;
   const h = existing || {
@@ -1246,11 +1323,12 @@ function openHouseModal(houseId = null) {
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form id="house-form" class="p-5 overflow-y-auto space-y-3.5">
+    <form id="house-form" novalidate class="p-5 overflow-y-auto space-y-3.5">
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('houseLabelField'))}</label>
-        <input type="text" name="label" value="${escapeHtml(h.label)}" placeholder="${escapeHtml(t('houseLabelPlaceholder'))}" required
+        <input type="text" id="house-label-input" name="label" maxlength="80" value="${escapeHtml(h.label)}" placeholder="${escapeHtml(t('houseLabelPlaceholder'))}" required
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        <p id="house-label-err" class="hidden text-[10px] font-semibold text-rose-600 mt-1"></p>
       </div>
 
       <div>
@@ -1277,25 +1355,26 @@ function openHouseModal(houseId = null) {
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('districtField'))}</label>
-          <input type="text" name="district" value="${escapeHtml(h.district)}" placeholder="${escapeHtml(t('districtPlaceholder'))}"
+          <input type="text" name="district" maxlength="60" value="${escapeHtml(h.district)}" placeholder="${escapeHtml(t('districtPlaceholder'))}"
             class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('phoneField'))}</label>
-          <input type="tel" name="phone" value="${escapeHtml(h.phone)}" placeholder="${escapeHtml(t('phonePlaceholder'))}"
+          <input type="tel" id="house-phone-input" name="phone" inputmode="tel" maxlength="19" autocomplete="tel" value="${escapeHtml(h.phone)}" placeholder="+998 90 123 45 67"
             class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          <p id="house-phone-err" class="hidden text-[10px] font-semibold text-rose-600 mt-1 leading-tight"></p>
         </div>
       </div>
 
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('mahallaField'))}</label>
-        <input type="text" name="mahalla" value="${escapeHtml(h.mahalla)}" placeholder="${escapeHtml(t('mahallaPlaceholder'))}"
+        <input type="text" name="mahalla" maxlength="80" value="${escapeHtml(h.mahalla)}" placeholder="${escapeHtml(t('mahallaPlaceholder'))}"
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
       </div>
 
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('notesField'))}</label>
-        <textarea name="notes" rows="2" placeholder="${escapeHtml(t('notesPlaceholder'))}"
+        <textarea name="notes" maxlength="300" rows="2" placeholder="${escapeHtml(t('notesPlaceholder'))}"
           class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">${escapeHtml(h.notes)}</textarea>
       </div>
 
@@ -1306,14 +1385,58 @@ function openHouseModal(houseId = null) {
     </form>
   `);
 
+  const houseLabelEl = document.getElementById('house-label-input');
+  const houseLabelErr = document.getElementById('house-label-err');
+  const housePhoneEl = document.getElementById('house-phone-input');
+  const housePhoneErr = document.getElementById('house-phone-err');
+
+  houseLabelEl.addEventListener('input', () => {
+    if (houseLabelEl.value.trim()) setFieldError(houseLabelEl, houseLabelErr, '');
+  });
+
+  housePhoneEl.addEventListener('input', () => {
+    const val = housePhoneEl.value;
+    if (!val.trim()) {
+      setFieldError(housePhoneEl, housePhoneErr, '');
+    } else if (/[^0-9+\s()\-]/.test(val)) {
+      setFieldError(housePhoneEl, housePhoneErr, valMsg('phoneLetters'));
+    } else {
+      setFieldError(housePhoneEl, housePhoneErr, '');
+    }
+  });
+
+  housePhoneEl.addEventListener('blur', () => {
+    const check = validateUzPhone(housePhoneEl.value);
+    if (!check.ok) {
+      setFieldError(housePhoneEl, housePhoneErr, check.error);
+    } else {
+      setFieldError(housePhoneEl, housePhoneErr, '');
+      if (check.formatted) housePhoneEl.value = check.formatted;
+    }
+  });
+
   document.getElementById('house-form').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const label = String(fd.get('label') || '').trim();
-    if (!label) {
-      showToast(t('validationHouseName'), 'error');
+    if (!label || label.length > 80) {
+      const msg = valMsg('houseLabelLen');
+      setFieldError(houseLabelEl, houseLabelErr, msg);
+      houseLabelEl.focus();
+      showToast(msg, 'error');
       return;
     }
+    setFieldError(houseLabelEl, houseLabelErr, '');
+
+    const phoneCheck = validateUzPhone(fd.get('phone'));
+    if (!phoneCheck.ok) {
+      setFieldError(housePhoneEl, housePhoneErr, phoneCheck.error);
+      housePhoneEl.focus();
+      showToast(phoneCheck.error, 'error');
+      return;
+    }
+    setFieldError(housePhoneEl, housePhoneErr, '');
+
     const payload = {
       id: existing ? existing.id : uid('h'),
       label,
@@ -1321,7 +1444,7 @@ function openHouseModal(houseId = null) {
       regionId: String(fd.get('regionId') || 'tashkent_city'),
       district: String(fd.get('district') || '').trim(),
       mahalla: String(fd.get('mahalla') || '').trim(),
-      phone: String(fd.get('phone') || '').trim(),
+      phone: phoneCheck.formatted,
       notes: String(fd.get('notes') || '').trim(),
       updatedAt: nowIso(),
       deletedAt: null
@@ -1393,7 +1516,7 @@ function openAnimalModal(animalId = null) {
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <form id="animal-form" class="p-5 overflow-y-auto space-y-3.5">
+    <form id="animal-form" novalidate class="p-5 overflow-y-auto space-y-3.5">
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('selectHouseField'))}</label>
         <select name="houseId" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
@@ -1415,20 +1538,21 @@ function openAnimalModal(animalId = null) {
 
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('animalNameField'))}</label>
-        <input type="text" name="name" value="${escapeHtml(a.name)}" placeholder="${escapeHtml(t('animalNamePlaceholder'))}" required
+        <input type="text" id="animal-name-input" name="name" maxlength="80" value="${escapeHtml(a.name)}" placeholder="${escapeHtml(t('animalNamePlaceholder'))}" required
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        <p id="animal-name-err" class="hidden text-[10px] font-semibold text-rose-600 mt-1"></p>
       </div>
 
       <!-- Quantity & Vaccinated Count -->
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('totalCountField'))}</label>
-          <input type="number" id="input-total-count" name="totalCount" min="1" max="9999" value="${a.totalCount}"
+          <input type="number" id="input-total-count" name="totalCount" inputmode="numeric" step="1" min="1" max="9999" value="${a.totalCount}"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-brand-700 mb-1">${escapeHtml(t('vaccinatedCountField'))}</label>
-          <input type="number" id="input-vac-count" name="vaccinatedCount" min="0" max="9999" value="${a.vaccinatedCount}"
+          <input type="number" id="input-vac-count" name="vaccinatedCount" inputmode="numeric" step="1" min="0" max="9999" value="${a.vaccinatedCount}"
             class="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-brand-50/40 text-sm font-bold text-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
         </div>
       </div>
@@ -1461,12 +1585,12 @@ function openAnimalModal(animalId = null) {
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('tagPassportField'))}</label>
-          <input type="text" name="tagOrPassport" value="${escapeHtml(a.tagOrPassport)}" placeholder="${escapeHtml(t('tagPassportPlaceholder'))}"
+          <input type="text" name="tagOrPassport" maxlength="40" value="${escapeHtml(a.tagOrPassport)}" placeholder="${escapeHtml(t('tagPassportPlaceholder'))}"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('vetNameField'))}</label>
-          <input type="text" name="vetName" value="${escapeHtml(a.vetName)}" placeholder="${escapeHtml(t('vetNamePlaceholder'))}"
+          <input type="text" name="vetName" maxlength="80" value="${escapeHtml(a.vetName)}" placeholder="${escapeHtml(t('vetNamePlaceholder'))}"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
         </div>
       </div>
@@ -1524,20 +1648,49 @@ function openAnimalModal(animalId = null) {
     vacInput.value = 0;
   });
 
+  const animalNameEl = document.getElementById('animal-name-input');
+  const animalNameErr = document.getElementById('animal-name-err');
+  animalNameEl.addEventListener('input', () => {
+    if (animalNameEl.value.trim()) setFieldError(animalNameEl, animalNameErr, '');
+  });
+
   document.getElementById('animal-form').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const name = String(fd.get('name') || '').trim();
-    const totalCount = parseInt(fd.get('totalCount'), 10) || 0;
-    if (!name) {
-      showToast(t('validationAnimalName'), 'error');
+    if (!name || name.length > 80) {
+      const msg = valMsg('animalNameLen');
+      setFieldError(animalNameEl, animalNameErr, msg);
+      animalNameEl.focus();
+      showToast(msg, 'error');
       return;
     }
-    if (totalCount < 1) {
+    setFieldError(animalNameEl, animalNameErr, '');
+
+    const totalRaw = Number(fd.get('totalCount'));
+    const totalCount = Number.isFinite(totalRaw) ? Math.floor(totalRaw) : 0;
+    if (totalCount < 1 || totalCount > 9999) {
+      totalInput.focus();
       showToast(t('validationCount'), 'error');
       return;
     }
-    const vaccinatedCount = Math.min(totalCount, Math.max(0, parseInt(fd.get('vaccinatedCount'), 10) || 0));
+
+    const vacRaw = String(fd.get('vaccinatedCount') || '').trim();
+    const vacNum = vacRaw === '' ? 0 : Number(vacRaw);
+    if (!Number.isFinite(vacNum) || vacNum < 0 || vacNum > totalCount) {
+      vacInput.focus();
+      showToast(valMsg('vacGtTotal'), 'error');
+      return;
+    }
+    const vaccinatedCount = Math.floor(vacNum);
+
+    const lastVaccineDate = String(fd.get('lastVaccineDate') || '');
+    const nextVaccineDate = String(fd.get('nextVaccineDate') || '');
+    if (lastVaccineDate && nextVaccineDate && nextVaccineDate < lastVaccineDate) {
+      showToast(valMsg('invalidDateRange'), 'error');
+      return;
+    }
+
     const sp = getSpecies(selectedSpecies);
     const payload = {
       id: existing ? existing.id : uid('a'),
@@ -1549,8 +1702,8 @@ function openAnimalModal(animalId = null) {
       vaccinatedCount,
       vaccines: Array.from(selectedVaccines),
       tagOrPassport: String(fd.get('tagOrPassport') || '').trim(),
-      lastVaccineDate: String(fd.get('lastVaccineDate') || ''),
-      nextVaccineDate: String(fd.get('nextVaccineDate') || ''),
+      lastVaccineDate,
+      nextVaccineDate,
       sterilized: Boolean(fd.get('sterilized')),
       vetName: String(fd.get('vetName') || '').trim(),
       notes: '',
